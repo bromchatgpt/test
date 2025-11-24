@@ -1,0 +1,186 @@
+-- Draw.Theme portable loadstring version
+-- Works in YOUR OWN GAME
+-- Fully self-contained GUI system
+
+local player = game.Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "Draw.Theme"
+screenGui.IgnoreGuiInset = true
+screenGui.ResetOnSpawn = false
+screenGui.Parent = playerGui
+
+-- Main frame
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 600, 0, 400)
+mainFrame.Position = UDim2.new(0.5, -300, 0.5, -200)
+mainFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+mainFrame.BorderSizePixel = 0
+mainFrame.Active = true
+mainFrame.Parent = screenGui
+
+-- Smooth drag
+local TweenService = game:GetService("TweenService")
+local dragging, dragStart, startPos, dragInput
+local dragSpeed = 0.12
+
+mainFrame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPos = mainFrame.Position
+        
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+mainFrame.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement then
+        dragInput = input
+    end
+end)
+
+game:GetService("UserInputService").InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - dragStart
+        TweenService:Create(
+            mainFrame,
+            TweenInfo.new(dragSpeed),
+            {Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)}
+        ):Play()
+    end
+end)
+
+-- Timer
+local timerLabel = Instance.new("TextLabel")
+timerLabel.Size = UDim2.new(0, 120, 0, 40)
+timerLabel.Position = UDim2.new(0, 15, 0, 5)
+timerLabel.BackgroundTransparency = 1
+timerLabel.TextColor3 = Color3.new(1, 1, 1)
+timerLabel.TextScaled = true
+timerLabel.Font = Enum.Font.GothamBold
+timerLabel.Text = "4:00"
+timerLabel.Parent = mainFrame
+
+-- Theme label
+local themeLabel = Instance.new("TextLabel")
+themeLabel.Size = UDim2.new(1, -20, 0, 40)
+themeLabel.Position = UDim2.new(0, 10, 0, 60)
+themeLabel.BackgroundTransparency = 1
+themeLabel.TextColor3 = Color3.new(1, 1, 1)
+themeLabel.TextScaled = true
+themeLabel.Font = Enum.Font.GothamBold
+themeLabel.Parent = mainFrame
+
+local themes = {
+    "happy","human","horse","rainbow","house","school","city","stairs",
+    "blood","water","slippers","car","door","ice cream","cake"
+}
+
+local currentTheme = themes[math.random(1,#themes)]
+themeLabel.Text = "Theme: " .. currentTheme
+
+-- White drawing area
+local drawArea = Instance.new("Frame")
+drawArea.Size = UDim2.new(0, 420, 0, 260)
+drawArea.Position = UDim2.new(0, 170, 0, 120)
+drawArea.BackgroundColor3 = Color3.new(1, 1, 1)
+drawArea.BorderSizePixel = 2
+drawArea.ClipsDescendants = true
+drawArea.Parent = mainFrame
+
+-- Color palette
+local palette = Instance.new("Frame")
+palette.Size = UDim2.new(0, 120, 0, 200)
+palette.Position = UDim2.new(0, 20, 0, 120)
+palette.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+palette.Parent = mainFrame
+
+local colors = {
+    Color3.new(0,0,0), Color3.new(1,0,0), Color3.new(0,1,0),
+    Color3.new(0,0,1), Color3.new(1,1,0), Color3.fromRGB(255,105,180),
+    Color3.fromRGB(255,165,0)
+}
+
+local chosenColor = Color3.new(0,0,0)
+
+for i, color in ipairs(colors) do
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, -10, 0, 25)
+    btn.Position = UDim2.new(0, 5, 0, (i-1)*30+5)
+    btn.BackgroundColor3 = color
+    btn.Text = ""
+    btn.Parent = palette
+
+    btn.MouseButton1Click:Connect(function()
+        chosenColor = color
+    end)
+end
+
+-- Drawing system
+local UIS = game:GetService("UserInputService")
+local RS = game:GetService("RunService")
+local drawing = false
+
+drawArea.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        drawing = true
+    end
+end)
+
+drawArea.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        drawing = false
+    end
+end)
+
+RS.RenderStepped:Connect(function()
+    if drawing then
+        local m = player:GetMouse()
+        local x = m.X - drawArea.AbsolutePosition.X
+        local y = m.Y - drawArea.AbsolutePosition.Y
+
+        if x>0 and y>0 and x<drawArea.AbsoluteSize.X and y<drawArea.AbsoluteSize.Y then
+            local dot = Instance.new("Frame")
+            dot.Size = UDim2.new(0, 5, 0, 5)
+            dot.Position = UDim2.new(0, x, 0, y)
+            dot.BackgroundColor3 = chosenColor
+            dot.BorderSizePixel = 0
+            dot.Parent = drawArea
+        end
+    end
+end)
+
+-- Rating
+task.spawn(function()
+    local total = 240
+    while total > 0 do
+        task.wait(1)
+        total -= 1
+        timerLabel.Text = string.format("%d:%02d", math.floor(total/60), total % 60)
+    end
+
+    timerLabel.Text = "0:00"
+
+    local ratingLabel = Instance.new("TextLabel")
+    ratingLabel.Size = UDim2.new(1,0,0,40)
+    ratingLabel.Position = UDim2.new(0,0,1,-50)
+    ratingLabel.BackgroundTransparency = 1
+    ratingLabel.TextColor3 = Color3.new(1,1,1)
+    ratingLabel.TextScaled = true
+    ratingLabel.Font = Enum.Font.GothamBold
+    ratingLabel.Parent = mainFrame
+
+    local score = math.random(0,10)
+    local desc = (score <= 3.9 and "Bad")
+        or (score <= 6.3 and "Ok")
+        or (score <= 8.9 and "Good")
+        or "Awesome"
+
+    ratingLabel.Text = ("Rating: %.1f - %s"):format(score, desc)
+end)
